@@ -1,8 +1,10 @@
 name: Windows preview release
 on:
   push:
+    branches:
+      - 'feature/native-mcp-engine'
     tags:
-      - 'v1.0.0-preview'
+      - 'v1.1.0-preview'
 permissions:
   contents: read
 jobs:
@@ -11,11 +13,12 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-dotnet@v4
         with:
-          node-version: '22.21.0'
-      - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Download and verify OpenAI tunnel runtime
         shell: powershell
         run: |
@@ -46,13 +49,13 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference='Stop'
-          & .\scripts\build.ps1 -TunnelRuntime $env:VERIFIED_TUNNEL_RUNTIME -NodeExe (Get-Command node.exe).Source -Nsis $env:NSIS_EXE
+          & .\scripts\build.ps1 -TunnelRuntime $env:VERIFIED_TUNNEL_RUNTIME -Nsis $env:NSIS_EXE
           if($LASTEXITCODE -ne 0){throw 'Build failed'}
       - name: Clean Windows installation and uninstall smoke test
         shell: powershell
         run: |
           $ErrorActionPreference='Stop'
-          $setup=(Resolve-Path 'dist\NetConfiger-Desktop-MCP-Setup-1.0.0-x64.exe').Path
+          $setup=(Resolve-Path 'dist\NetConfiger-Desktop-MCP-Setup-1.1.0-x64.exe').Path
           $dest=Join-Path $env:RUNNER_TEMP 'NetConfiger Desktop MCP Smoke'
           $task='OpenAI-Local-Desktop-MCP'
           if(Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue){throw 'Unexpected existing task'}
@@ -60,9 +63,10 @@ jobs:
           $p=Start-Process -FilePath $setup -ArgumentList "/S /D=$dest" -PassThru
           if(!$p.WaitForExit(180000)){Stop-Process -Id $p.Id -Force;throw 'Installer timed out'}
           if($p.ExitCode -ne 0){throw "Installer exited $($p.ExitCode)"}
-          foreach($f in @('NetConfiger-Desktop-MCP.exe','node.exe','tunnel-client-runtime.exe','Uninstall.exe','managed-runtime\supervisor.ps1','managed-runtime\mcp-guard.mjs','managed-runtime\SupervisorHost.exe','node_modules\@wonderwhy-er\desktop-commander\dist\index.js')){
+          foreach($f in @('NetConfiger-Desktop-MCP.exe','tunnel-client-runtime.exe','Uninstall.exe','managed-runtime\supervisor.ps1','managed-runtime\NetConfiger.Mcp.exe','managed-runtime\SupervisorHost.exe')){
             if(!(Test-Path (Join-Path $dest $f))){throw "Installed file missing: $f"}
           }
+          foreach($legacy in @("node.exe","node_modules","managed-runtime\mcp-guard.mjs","managed-runtime\socks-bridge.mjs")){if(Test-Path (Join-Path $dest $legacy)){throw "Unexpected legacy runtime: $legacy"}}
           $t=Get-ScheduledTask -TaskName $task
           if($t.State -eq 'Running' -or @($t.Triggers|Where-Object Enabled).Count){throw 'Installer must not start remote access by default'}
           if($t.Settings.MultipleInstances -ne 'IgnoreNew'){throw 'Unexpected task instance policy'}
@@ -81,17 +85,18 @@ jobs:
       - name: Generate checksum
         shell: powershell
         run: |
-          $file=Get-Item 'dist\NetConfiger-Desktop-MCP-Setup-1.0.0-x64.exe'
+          $file=Get-Item 'dist\NetConfiger-Desktop-MCP-Setup-1.1.0-x64.exe'
           $hash=(Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $($file.Name)" | Set-Content 'dist\SHA256SUMS.txt' -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
           name: netconfiger-windows-x64
           path: |
-            dist/NetConfiger-Desktop-MCP-Setup-1.0.0-x64.exe
+            dist/NetConfiger-Desktop-MCP-Setup-1.1.0-x64.exe
             dist/SHA256SUMS.txt
           if-no-files-found: error
   publish:
+    if: startsWith(github.ref, 'refs/tags/')
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -109,8 +114,8 @@ jobs:
           set -euo pipefail
           cd release
           sha256sum -c SHA256SUMS.txt
-          gh release create v1.0.0-preview \
-            NetConfiger-Desktop-MCP-Setup-1.0.0-x64.exe SHA256SUMS.txt \
+          gh release create v1.1.0-preview \
+            NetConfiger-Desktop-MCP-Setup-1.1.0-x64.exe SHA256SUMS.txt \
             --verify-tag --prerelease \
-            --title "NetConfiger Desktop MCP v1.0.0 Preview — Windows x64" \
-            --notes "Develop locally with ChatGPT Web, without launching Codex. Independent Windows GUI for OpenAI Tunnel Client and Desktop Commander MCP. Includes the Windows x64 installer and SHA-256 checksum. Requires your own authorized tunnel credentials. This unsigned preview passes automated build, isolated authorization and installer/uninstaller smoke tests; real remote reconnection and broader compatibility testing remain pending. Keep per-call approval enabled unless you trust all tunnel requests. Website: https://netconfiger.com"
+            --title "NetConfiger Desktop MCP v1.1.0 Preview — Windows x64" \
+            --notes "Develop locally with ChatGPT Web, without launching Codex. Independent Windows GUI and native C# MCP engine for OpenAI Tunnel Client; no Node.js or Desktop Commander runtime dependency. Includes the Windows x64 installer and SHA-256 checksum. Requires your own authorized tunnel credentials. This unsigned preview passes automated build, isolated authorization and installer/uninstaller smoke tests; real remote reconnection and broader compatibility testing remain pending. Keep per-call approval enabled unless you trust all tunnel requests. Website: https://netconfiger.com"

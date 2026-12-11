@@ -15,4 +15,4 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 Limitations under the License.
 
-Desktop Commander and Node.js retain their respective notices in third-party/.
+The native engine uses the Model Context Protocol C# SDK and Microsoft .NET runtime. Their licenses and third-party notices are retained in third-party/. Older releases retain their historical component notices.

@@ -1,0 +1,268 @@
+﻿[
+    {
+        "package":  "Microsoft.Extensions.AI.Abstractions",
+        "version":  "10.5.2",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/extensions"
+    },
+    {
+        "package":  "Microsoft.Extensions.Caching.Abstractions",
+        "version":  "10.0.7",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Configuration",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Configuration.Abstractions",
+        "version":  "10.0.7",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Configuration.Binder",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Configuration.CommandLine",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Configuration.EnvironmentVariables",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Configuration.FileExtensions",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Configuration.Json",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Configuration.UserSecrets",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.DependencyInjection",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.DependencyInjection.Abstractions",
+        "version":  "10.0.7",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Diagnostics",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Diagnostics.Abstractions",
+        "version":  "10.0.7",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.FileProviders.Abstractions",
+        "version":  "10.0.7",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.FileProviders.Physical",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.FileSystemGlobbing",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Hosting",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Hosting.Abstractions",
+        "version":  "10.0.7",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Logging",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Logging.Abstractions",
+        "version":  "10.0.7",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Logging.Configuration",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Logging.Console",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Logging.Debug",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Logging.EventLog",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Logging.EventSource",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Options",
+        "version":  "10.0.7",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Options.ConfigurationExtensions",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.Extensions.Primitives",
+        "version":  "10.0.7",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "Microsoft.NET.ILLink.Tasks",
+        "version":  "8.0.30",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/runtime"
+    },
+    {
+        "package":  "ModelContextProtocol",
+        "version":  "1.4.2",
+        "license":  "Apache-2.0",
+        "copyright":  "© Model Context Protocol a Series of LF Projects, LLC.",
+        "repository":  "https://github.com/modelcontextprotocol/csharp-sdk"
+    },
+    {
+        "package":  "ModelContextProtocol.Core",
+        "version":  "1.4.2",
+        "license":  "Apache-2.0",
+        "copyright":  "© Model Context Protocol a Series of LF Projects, LLC.",
+        "repository":  "https://github.com/modelcontextprotocol/csharp-sdk"
+    },
+    {
+        "package":  "System.Diagnostics.DiagnosticSource",
+        "version":  "10.0.7",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "System.Diagnostics.EventLog",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "System.IO.Pipelines",
+        "version":  "10.0.7",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "System.Net.ServerSentEvents",
+        "version":  "10.0.7",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "System.Text.Encodings.Web",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    },
+    {
+        "package":  "System.Text.Json",
+        "version":  "10.0.6",
+        "license":  "MIT",
+        "copyright":  "© Microsoft Corporation. All rights reserved.",
+        "repository":  "https://github.com/dotnet/dotnet"
+    }
+]

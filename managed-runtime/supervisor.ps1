@@ -1,13 +1,11 @@
 ﻿$ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 $exe=Join-Path $root 'tunnel-client-runtime.exe'
-$vault=Join-Path $env:LOCALAPPDATA 'OpenAI-Local-Desktop-MCP\runtime-key.dpapi'
+$engine=Join-Path $PSScriptRoot 'NetConfiger.Mcp.exe'
 $log=Join-Path $PSScriptRoot 'supervisor.log'
 function Note([string]$m){ Add-Content -LiteralPath $log -Value ((Get-Date -Format o)+' '+$m) }
 Set-Location -LiteralPath $root
 $delay=5
-$nodeExe=Join-Path $root 'node.exe'
-if(-not (Test-Path -LiteralPath $nodeExe)){ $c=Get-Command node.exe -ErrorAction SilentlyContinue; if($c){$nodeExe=$c.Source} }
 $globalMtx=New-Object System.Threading.Mutex($false,'Global\OpenAI-Local-Desktop-MCP-Supervisor-v2')
 $globalOwned=$false
 try{$globalOwned=$globalMtx.WaitOne(0)}catch [System.Threading.AbandonedMutexException]{$globalOwned=$true}
@@ -19,8 +17,6 @@ try{ $owned=$mtx.WaitOne(0) }catch [System.Threading.AbandonedMutexException]{ $
 if(-not $owned){ exit 0 }
 # 清理历史遗留：其它 supervisor 实例（旧版无锁）+ 孤儿 tunnel + 残留 bridge（PowerShell 被杀不级联子进程，会留孤儿）
 try{
- Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like ('*'+(Join-Path $PSScriptRoot 'supervisor.ps1')+'*') -and $_.ProcessId -ne $PID } | ForEach-Object { try{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }catch{} }
- Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like ('*'+(Join-Path $PSScriptRoot 'socks-bridge.mjs')+'*') } | ForEach-Object { try{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }catch{} }
  Get-Process -Name 'tunnel-client-runtime' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Stop-Process -Force -ErrorAction SilentlyContinue
  Start-Sleep -Milliseconds 1200
  Note 'Cleaned up stale supervisor/tunnel/bridge processes'
@@ -36,7 +32,8 @@ while($true){
   $ptr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret)
   try{$env:CONTROL_PLANE_API_KEY=[Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)}finally{[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)}
   $env:CONTROL_PLANE_TUNNEL_ID=$cfg[0]
-  $env:MCP_COMMAND='"' + $nodeExe + '" "' + (Join-Path $PSScriptRoot 'mcp-guard.mjs') + '"'
+  if(-not (Test-Path -LiteralPath $engine)){throw 'Native MCP engine missing'}
+  $env:MCP_COMMAND='"' + $engine + '"'
   $proxyFile=Join-Path $PSScriptRoot 'tunnel-proxy.txt'
   Remove-Item Env:TUNNEL_CLIENT_HTTP_PROXY -ErrorAction SilentlyContinue
   if(Test-Path -LiteralPath $proxyFile){
@@ -45,20 +42,19 @@ while($true){
     $u=$null
     if(![Uri]::TryCreate($proxy,[UriKind]::Absolute,[ref]$u) -or !$u.Host){throw 'Invalid proxy configuration'}
     if($u.Scheme -eq 'socks5' -or $u.Scheme -eq 'socks5h'){
-     # SOCKS5：隧道客户端只认 HTTP 代理 → 用本地桥（socks-bridge.mjs）把 SOCKS5 转成带认证的 HTTP CONNECT 代理
-     $bridgeScript=Join-Path $PSScriptRoot 'socks-bridge.mjs'
-     if(-not (Test-Path -LiteralPath $bridgeScript)){throw 'SOCKS bridge script missing'}
-     if(-not $nodeExe -or -not (Test-Path -LiteralPath $nodeExe)){throw 'node.exe not found (needed for SOCKS bridge)'}
+     # Native authenticated loopback CONNECT bridge.
      $token=[Guid]::NewGuid().ToString('N')
      $psi=New-Object System.Diagnostics.ProcessStartInfo
-     $psi.FileName=$nodeExe
-     $psi.Arguments='"' + $bridgeScript + '"'
+     $psi.FileName=$engine
+     $psi.Arguments='--socks-bridge'
      $psi.UseShellExecute=$false
      $psi.CreateNoWindow=$true
+     $psi.RedirectStandardInput=$true
      $psi.RedirectStandardOutput=$true
      $psi.RedirectStandardError=$true
      $psi.EnvironmentVariables['LOCAL_MCP_SOCKS_URL']=$u.AbsoluteUri
      $psi.EnvironmentVariables['LOCAL_MCP_BRIDGE_TOKEN']=$token
+     foreach($key in @('CONTROL_PLANE_API_KEY','CONTROL_PLANE_TUNNEL_ID','OPENAI_API_KEY','TUNNEL_CLIENT_HTTP_PROXY','CONTROL_PLANE_HTTP_PROXY')){ $psi.EnvironmentVariables.Remove($key) }
      $bridge=[System.Diagnostics.Process]::Start($psi)
      $readTask=$bridge.StandardOutput.ReadLineAsync()
      if(-not $readTask.Wait(10000)){throw 'SOCKS bridge start timeout'}
@@ -86,7 +82,7 @@ while($true){
   Note "Tunnel exited code=$code"
   if(((Get-Date)-$started).TotalSeconds -gt 120){$delay=5}
  }catch{Remove-Item Env:CONTROL_PLANE_API_KEY -ErrorAction SilentlyContinue; Note ('Supervisor error: '+$_.Exception.GetType().Name)}
- finally{ if($bridge -and -not $bridge.HasExited){try{$bridge.Kill()}catch{}}; $bridge=$null }
+ finally{ if($bridge){try{$bridge.StandardInput.Close();if(!$bridge.WaitForExit(1500)){$bridge.Kill()}}catch{};try{$bridge.Dispose()}catch{}}; $bridge=$null }
  Start-Sleep -Seconds $delay
  $delay=[Math]::Min(60,$delay*2)
 }

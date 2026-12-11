@@ -1,4 +1,4 @@
-name: Source checks
+name: Native source checks
 on: [push, pull_request]
 permissions:
   contents: read
@@ -7,15 +7,18 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-dotnet@v4
         with:
-          node-version: '22.21.0'
-      - run: node tests/authorization-policy-test.mjs
-      - run: node tests/authorization-guard-test.mjs
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: dotnet run --project tests/native/NetConfiger.Mcp.Tests.csproj -c Release
+      - run: python tests/native/protocol_and_proxy.py src/NetConfiger.Mcp/bin/Release/net8.0/NetConfiger.Mcp.dll
       - name: PowerShell syntax checks
         shell: powershell
         run: |
-          Get-ChildItem -Recurse -Filter *.ps1 | ForEach-Object {
+          Get-ChildItem scripts,installer,managed-runtime -Recurse -Filter *.ps1 | ForEach-Object {
             $tokens=$null; $errors=$null
             [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$tokens,[ref]$errors)
             if($errors.Count){throw ($errors | Out-String)}

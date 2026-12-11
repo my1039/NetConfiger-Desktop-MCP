@@ -2,42 +2,30 @@
 
 # NetConfiger Desktop MCP
 
-[Windows x64 downloads / Releases](https://github.com/my1039/NetConfiger-Desktop-MCP/releases)
+**Develop on your local Windows PC directly from ChatGPT Web — no separate Codex session required.**
 
-**Develop on your local Windows PC directly from ChatGPT in your web browser — without launching Codex.**
+[Windows x64 downloads / Releases](https://github.com/my1039/NetConfiger-Desktop-MCP/releases) · [中文文档](README.zh-CN.md) · [Website](https://netconfiger.com) · [Build](docs/BUILD.md) · [Security](SECURITY.md)
 
-NetConfiger Desktop MCP is an independent Windows GUI for OpenAI Secure MCP Tunnel (OpenAI Tunnel Client) and Desktop Commander MCP. It connects an authorized local development environment to ChatGPT, allowing chat-based coding, file editing, terminal commands, builds and tests on your own computer.
+This development branch introduces the independent NetConfiger C# MCP execution engine for OpenAI Tunnel Client. It does not require Desktop Commander, Node.js, or npm at runtime. The existing preview on the main branch is not replaced by this development branch.
 
 ## Why use it?
-- Work from the ChatGPT web interface while code, project files and development tools remain on your computer.
-- Use a browser-based MCP development workflow instead of launching a Codex session.
-- No separate Codex session is required for this workflow. ChatGPT and MCP usage remain subject to the applicable OpenAI plan, limits, permissions and billing; unlimited or free usage is not guaranteed.
-
-[中文文档](README.zh-CN.md) · [Website](https://netconfiger.com) · [Build](docs/BUILD.md) · [Security](SECURITY.md)
-
-**Status: early preview.** GUI single-instance and tray behavior have been tested on Windows. Fresh installation, reconnect and uninstall acceptance testing remain pending.
-
-## Features
-- Native Windows GUI, single-instance activation and system tray controls.
-- Tunnel ID and runtime key configuration using Windows current-user DPAPI.
-- Direct, HTTP/HTTPS and SOCKS5 outbound connections (SOCKS5 via a local bridge).
-- Background supervision, optional scheduled startup, local health and separate remote status.
-- Per-call local approval by default; broad approval is optional and grants extensive access to the connected computer.
+- Develop in ChatGPT Web while files, terminal commands, builds and tests execute on your own authorized Windows PC.
+- Native Windows connection manager, tray controls, background supervision and SOCKS5 proxy bridge.
+- Built-in MCP file and terminal tools with local approval and operation audit.
+- No separate Codex session is required; ChatGPT and MCP usage remain subject to the applicable plan, limits, permissions and billing.
 
 ## Getting started
-Requires Windows x64, your own supported tunnel account, Tunnel ID and runtime key. Obtain credentials through the [upstream tunnel project](https://github.com/openai/tunnel-client).
-1. Build from source or obtain a verified installer from Releases when available.
-2. Open connection settings and enter your own tunnel credentials.
-3. Select an outbound proxy if needed and start the connection.
-4. Keep local command approval enabled unless you explicitly trust all requests arriving through the tunnel.
+Windows x64 and your own supported OpenAI tunnel account, Tunnel ID and runtime key are required. Obtain credentials through the [upstream tunnel project](https://github.com/openai/tunnel-client). Use an independently verified installer or build from source. Enter your own credentials, select an optional proxy, and start the connection. Keep per-call approval enabled unless you explicitly trust every caller.
 
-Local health does not establish remote authentication. Never publish credentials or personal logs.
+## Native engine
+The engine implements fifteen MCP tools covering text and binary reads, atomic writes, exact block editing, directory operations, bounded search, PowerShell/CMD commands, incremental output, session interaction and management. The authenticated SOCKS5 bridge is also implemented in C#. See [native engine notes](docs/NATIVE-ENGINE.md) for test evidence and current limits.
 
 ## Architecture
-WinForms manager and tray → Windows scheduled task → SupervisorHost → PowerShell supervisor → tunnel runtime → local approval guard → Desktop Commander MCP.
+ChatGPT Web ↔ OpenAI Tunnel Client ↔ NetConfiger MCP engine (C#).
+NetConfiger Desktop MCP manages the connection, local approval, system tray, proxy and supervisor.
 
-## License and attribution
-Apache-2.0 for the independently developed wrapper, subject to the rights of its contributors. The upstream OpenAI tunnel runtime and Desktop Commander remain separately licensed; see [third-party notices](third-party/README.md).
-This is an independent project, not an official product of OpenAI or Desktop Commander. NetConfiger branding identifies this project; third-party names identify interoperability.
+## Status
+Native development preview. Isolated tests cover MCP handshake, tool discovery, core operations, approval and authenticated loopback SOCKS5 relay. Real tunnel interoperability, clean-machine installation and upgrade acceptance remain release gates. This is an independent project, not an official OpenAI product.
 
-Website: https://netconfiger.com
+## License
+Apache-2.0; see [third-party notices](third-party/README.md). The OpenAI tunnel runtime, official MCP C# SDK, .NET runtime and other NuGet dependencies retain their respective licenses and notices.

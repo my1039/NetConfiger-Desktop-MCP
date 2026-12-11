@@ -10,8 +10,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyTitle("NetConfiger Desktop MCP")]
 [assembly: System.Reflection.AssemblyProduct("NetConfiger Desktop MCP")]
 [assembly: System.Reflection.AssemblyCompany("NetConfiger")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
 
 class DesktopMcpManager : Form {
  const string TaskName="OpenAI-Local-Desktop-MCP";

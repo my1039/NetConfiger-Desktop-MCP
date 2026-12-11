@@ -2,7 +2,14 @@
 
 # NetConfiger Desktop MCP
 
-Independent Windows desktop manager for connecting an authorized local Model Context Protocol (MCP) server through the OpenAI tunnel runtime.
+**Develop on your local Windows PC directly from ChatGPT in your web browser — without launching Codex.**
+
+NetConfiger Desktop MCP is an independent Windows GUI for OpenAI Secure MCP Tunnel (OpenAI Tunnel Client) and Desktop Commander MCP. It connects an authorized local development environment to ChatGPT, allowing chat-based coding, file editing, terminal commands, builds and tests on your own computer.
+
+## Why use it?
+- Work from the ChatGPT web interface while code, project files and development tools remain on your computer.
+- Use a browser-based MCP development workflow instead of launching a Codex session.
+- No separate Codex session is required for this workflow. ChatGPT and MCP usage remain subject to the applicable OpenAI plan, limits, permissions and billing; unlimited or free usage is not guaranteed.
 
 [中文文档](README.zh-CN.md) · [Website](https://netconfiger.com) · [Build](docs/BUILD.md) · [Security](SECURITY.md)
 

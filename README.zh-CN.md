@@ -1,6 +1,13 @@
 # NetConfiger Desktop MCP
 
-面向 Windows 的独立 MCP 桌面管理客户端，通过用户自行授权的 OpenAI 隧道连接本地 MCP 服务。
+**直接使用 ChatGPT 网页端开发本地项目，无需启动 Codex。**
+
+NetConfiger Desktop MCP 是针对 OpenAI Secure MCP Tunnel（OpenAI Tunnel Client）与 Desktop Commander MCP 的独立 Windows 图形化客户端。通过用户自行授权的连接，ChatGPT 网页端可以直接读取和编辑本地项目、执行终端命令、构建及测试。
+
+## 为什么使用它？
+- 在 ChatGPT 网页端进行编程和项目开发，源码和开发环境保留在自己的电脑。
+- 不依赖 Codex 客户端或 Codex 会话，提供独立的网页端 MCP 开发工作流。
+- 该工作流不要求单独启动 Codex 会话；ChatGPT 和 MCP 的实际用量、额度及费用仍以 OpenAI 当前套餐、权限和计费规则为准，不承诺无限量或免费使用。
 
 [English](README.md) | [官网](https://netconfiger.com) | [构建说明](docs/BUILD.md)
 

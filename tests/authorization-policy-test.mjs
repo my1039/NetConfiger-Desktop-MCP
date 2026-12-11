@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {parsePolicy} from '../managed-runtime/authorization-policy.mjs';
+assert.equal(parsePolicy('ask',100).allow,false);
+assert.equal(parsePolicy('always',100).allow,true);
+assert.equal(parsePolicy('until:101',100).allow,true);
+assert.equal(parsePolicy('until:100',100).allow,false);
+assert.equal(parsePolicy('until:28901',100).allow,false);
+assert.equal(parsePolicy('always\n',100).allow,false);
+assert.equal(parsePolicy('',100).allow,false);
+console.log('POLICY_TESTS_7_PASS');

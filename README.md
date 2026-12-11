@@ -2,6 +2,8 @@
 
 # NetConfiger Desktop MCP
 
+[Windows x64 downloads / Releases](https://github.com/my1039/NetConfiger-Desktop-MCP/releases)
+
 **Develop on your local Windows PC directly from ChatGPT in your web browser — without launching Codex.**
 
 NetConfiger Desktop MCP is an independent Windows GUI for OpenAI Secure MCP Tunnel (OpenAI Tunnel Client) and Desktop Commander MCP. It connects an authorized local development environment to ChatGPT, allowing chat-based coding, file editing, terminal commands, builds and tests on your own computer.

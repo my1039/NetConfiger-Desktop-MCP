@@ -3,7 +3,7 @@ Name "NetConfiger Desktop MCP"
 OutFile "..\dist\NetConfiger-Desktop-MCP-Setup-1.0.0-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\NetConfiger Desktop MCP"
 RequestExecutionLevel user
-SetCompressor /SOLID lzma
+SetCompressor zlib
 Icon "..\assets\netconfiger.ico"
 UninstallIcon "..\assets\netconfiger.ico"
 VIProductVersion "1.0.0.0"
@@ -34,11 +34,13 @@ Function .onInit
  done:
 FunctionEnd
 Section "NetConfiger Desktop MCP"
+ SetShellVarContext current
  nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "$PLUGINSDIR\register-task.ps1" -Mode check -InstallPath "$INSTDIR"'
  Pop $0
  Pop $1
  StrCmp $0 "0" install
- MessageBox MB_ICONSTOP "请先停止现有连接并完全退出管理界面。若已有旧版，请选择原安装目录。错误编号：$0"
+ MessageBox MB_ICONSTOP "请先停止现有连接并完全退出管理界面。若已有旧版，请选择原安装目录。错误编号：$0" /SD IDOK
+ SetErrorLevel 1
  Abort
  install:
  SetOutPath "$INSTDIR"
@@ -49,7 +51,7 @@ Section "NetConfiger Desktop MCP"
  File "..\package.json"
  File "..\package-lock.json"
  File "..\third-party\tunnel-client-runtime-v0.0.22-windows-amd64-licenses.txt"
- File "..\tunnel-client-runtime-v0.0.22-windows-amd64.spdx.json"
+ File "..\third-party\tunnel-client-runtime-v0.0.22-windows-amd64.spdx.json"
  File "..\build\node.exe"
  File "..\third-party\Node-LICENSE.txt"
  SetOutPath "$INSTDIR\managed-runtime"
@@ -67,14 +69,15 @@ Section "NetConfiger Desktop MCP"
  Pop $0
  Pop $1
  StrCmp $0 "0" registered
- MessageBox MB_ICONSTOP "后台任务注册失败。错误编号：$0。请勿启动客户端，检查后重新安装。"
+ MessageBox MB_ICONSTOP "后台任务注册失败。错误编号：$0。请勿启动客户端，检查后重新安装。" /SD IDOK
+ SetErrorLevel 1
  Abort
  registered:
  WriteUninstaller "$INSTDIR\Uninstall.exe"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\NetConfigerDesktopMCP" "DisplayName" "NetConfiger Desktop MCP"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\NetConfigerDesktopMCP" "Publisher" "NetConfiger"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\NetConfigerDesktopMCP" "URLInfoAbout" "https://netconfiger.com"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\NetConfigerDesktopMCP" "DisplayVersion" "1.0.0"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\NetConfigerDesktopMCP" "DisplayVersion" "1.0.0-preview"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\NetConfigerDesktopMCP" "DisplayIcon" "$INSTDIR\NetConfiger-Desktop-MCP.exe"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\NetConfigerDesktopMCP" "InstallLocation" "$INSTDIR"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\NetConfigerDesktopMCP" "UninstallString" '"$INSTDIR\Uninstall.exe"'
@@ -84,11 +87,13 @@ Section "NetConfiger Desktop MCP"
  WriteINIStr "$SMPROGRAMS\NetConfiger Desktop MCP\NetConfiger.url" "InternetShortcut" "URL" "https://netconfiger.com"
 SectionEnd
 Section "Uninstall"
+ SetShellVarContext current
  nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "$INSTDIR\managed-runtime\register-task.ps1" -Mode uninstall -InstallPath "$INSTDIR"'
  Pop $0
  Pop $1
  StrCmp $0 "0" remove
- MessageBox MB_ICONSTOP "请先停止连接并完全退出管理界面。错误编号：$0"
+ MessageBox MB_ICONSTOP "请先停止连接并完全退出管理界面。错误编号：$0" /SD IDOK
+ SetErrorLevel 1
  Abort
  remove:
  Delete "$DESKTOP\NetConfiger Desktop MCP.lnk"

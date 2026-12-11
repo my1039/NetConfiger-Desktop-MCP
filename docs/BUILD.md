@@ -1,5 +1,7 @@
 # Build on Windows x64
 
+> This guide builds the legacy 1.0.0 preview. For the independent C# engine (1.1.0 development), see [native build instructions](https://github.com/my1039/NetConfiger-Desktop-MCP/blob/feature/native-mcp-engine/docs/BUILD.md). The native branch does not require Node.js or npm.
+
 Prerequisites: Node.js 22.21.0, npm, NSIS 3.x, Windows PowerShell 5.1 and the .NET Framework 4.x C# compiler.
 
 1. Download the Windows x64 tunnel-client v0.0.22 runtime from https://github.com/openai/tunnel-client/releases/tag/v0.0.22. Verify the upstream SHA-256 before extracting.

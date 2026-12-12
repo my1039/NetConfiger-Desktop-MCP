@@ -63,10 +63,10 @@ jobs:
           $p=Start-Process -FilePath $setup -ArgumentList "/S /D=$dest" -PassThru
           if(!$p.WaitForExit(180000)){Stop-Process -Id $p.Id -Force;throw 'Installer timed out'}
           if($p.ExitCode -ne 0){throw "Installer exited $($p.ExitCode)"}
-          foreach($f in @('NetConfiger-Desktop-MCP.exe','tunnel-client-runtime.exe','Uninstall.exe','managed-runtime\supervisor.ps1','managed-runtime\NetConfiger.Mcp.exe','managed-runtime\SupervisorHost.exe')){
+          foreach($f in @('NetConfiger-Desktop-MCP.exe','tunnel-client-runtime.exe','Uninstall.exe','managed-runtime\NetConfiger.Mcp.exe','managed-runtime\SupervisorHost.exe')){
             if(!(Test-Path (Join-Path $dest $f))){throw "Installed file missing: $f"}
           }
-          foreach($legacy in @("node.exe","node_modules","managed-runtime\mcp-guard.mjs","managed-runtime\socks-bridge.mjs")){if(Test-Path (Join-Path $dest $legacy)){throw "Unexpected legacy runtime: $legacy"}}
+          foreach($legacy in @("node.exe","node_modules","managed-runtime\mcp-guard.mjs","managed-runtime\socks-bridge.mjs","managed-runtime\supervisor.ps1")){if(Test-Path (Join-Path $dest $legacy)){throw "Unexpected legacy runtime: $legacy"}}
           $t=Get-ScheduledTask -TaskName $task
           if($t.State -eq 'Running' -or @($t.Triggers|Where-Object Enabled).Count){throw 'Installer must not start remote access by default'}
           if($t.Settings.MultipleInstances -ne 'IgnoreNew'){throw 'Unexpected task instance policy'}

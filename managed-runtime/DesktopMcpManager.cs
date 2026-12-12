@@ -249,11 +249,63 @@ class DesktopMcpManager : Form {
   var p=new ProcessStartInfo{FileName=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),"schtasks.exe"),Arguments=args,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
   using(var proc=Process.Start(p)){string a=proc.StandardOutput.ReadToEnd();string b=proc.StandardError.ReadToEnd();proc.WaitForExit();if(proc.ExitCode!=0)throw new Exception("任务操作失败 ("+proc.ExitCode+") "+b);return a;}
  }
- string PS(string code){
-  var p=new ProcessStartInfo{FileName=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),@"WindowsPowerShell\v1.0\powershell.exe"),Arguments="-NoProfile -NonInteractive -EncodedCommand "+Convert.ToBase64String(Encoding.Unicode.GetBytes(code)),UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
-  using(var proc=Process.Start(p)){string a=proc.StandardOutput.ReadToEnd();string b=proc.StandardError.ReadToEnd();proc.WaitForExit();if(proc.ExitCode!=0)throw new Exception("后台操作失败 ("+proc.ExitCode+") "+b);return a.Trim();}
+ dynamic TaskFolder(){var t=Type.GetTypeFromProgID("Schedule.Service");if(t==null)throw new InvalidOperationException("Windows 计划任务服务不可用");dynamic svc=Activator.CreateInstance(t);svc.Connect();return svc.GetFolder("\\");}
+ dynamic RegisteredTask(){return TaskFolder().GetTask(TaskName);}
+ string Query(){
+  dynamic t=RegisteredTask();int state=(int)t.State;int enabled=0;
+  dynamic triggers=t.Definition.Triggers;for(int i=1;i<=(int)triggers.Count;i++){dynamic tr=triggers.Item(i);if((int)tr.Type==9&&(bool)tr.Enabled)enabled++;}
+  return (state==4?"Running":state==3?"Ready":state==1?"Disabled":"Other")+"|"+((bool)t.Enabled)+"|"+enabled;
  }
- string Query(){return PS("$ErrorActionPreference='Stop'; $t=Get-ScheduledTask -TaskName '"+TaskName+"'; Write-Output ([string]$t.State+'|'+[string]$t.Settings.Enabled+'|'+[string]@($t.Triggers|Where-Object {$_.Enabled}).Count)");}
+ void SetAuto(bool enable){
+  dynamic folder=TaskFolder();dynamic task=folder.GetTask(TaskName);dynamic def=task.Definition;
+  dynamic trs=def.Triggers;for(int i=(int)trs.Count;i>=1;i--){dynamic tr=trs.Item(i);if((int)tr.Type==9)tr.Enabled=enable;else trs.Remove(i);}
+  def.Settings.Enabled=true;
+  folder.RegisterTaskDefinition(TaskName,def,6,def.Principal.UserId,null,3,null);
+ }
+ string[] HostSnapshot(){try{string[] a;using(var f=new FileStream(Path.Combine(root,"managed-runtime","supervisor-state.txt"),FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))using(var r=new StreamReader(f)){a=r.ReadToEnd().TrimEnd('\r','\n').Split(new[]{"\r\n","\n"},StringSplitOptions.None);}return a.Length==6?a:new string[0];}catch{return new string[0];}}
+ bool HostAlive(string[] a){
+  try{if(a.Length!=6)return false;using(var p=Process.GetProcessById(Int32.Parse(a[2])))return !p.HasExited&&p.StartTime.ToUniversalTime().Ticks==Int64.Parse(a[3])&&String.Equals(p.MainModule.FileName,Path.Combine(root,"managed-runtime","SupervisorHost.exe"),StringComparison.OrdinalIgnoreCase);}
+  catch{return false;}
+ }
+ bool SupervisorOccupied(){try{using(var m=System.Threading.Mutex.OpenExisting(@"Global\OpenAI-Local-Desktop-MCP-Supervisor-v2"))return true;}catch(System.Threading.WaitHandleCannotBeOpenedException){return false;}catch{return true;}}
+ string HostMessage(string code){
+  if(code=="CREDENTIAL_MISSING")return "未配置连接凭据";
+  if(code=="CREDENTIAL_INVALID"||code=="CREDENTIAL_DECRYPT_FAILED"||code=="TUNNEL_ID_INVALID")return "隧道凭据无效或无法解密，请重新保存连接设置";
+  if(code=="PORT_OCCUPIED")return "健康检查端口 18789 已被占用，请检查旧版连接";
+  if(code=="COMPONENT_MISSING")return "运行组件缺失，请重新安装";
+  if(code.StartsWith("PROXY_"))return "代理连接组件异常，请检查代理设置";
+  if(code.Contains("JOB_"))return "后台进程管理初始化失败，请检查系统权限";
+  if(code.StartsWith("STARTUP_TIMEOUT"))return "本地隧道启动超时，正在重试";
+  if(code.StartsWith("HEALTH_LOST"))return "本地隧道健康检查失败，正在恢复";
+  if(code.StartsWith("RUNTIME_EXIT_"))return "隧道异常退出，正在重试（退出码 "+code.Split('_')[2]+"）";
+  if(code=="WAITING_FOR_HEALTH")return "隧道已启动，正在等待健康检查";
+  if(code=="CHECKING_CONFIGURATION")return "正在检查连接配置";
+  if(code=="LOCAL_READY")return "本地隧道已就绪";
+  if(code=="USER_STOP")return "已断开连接";
+  return "后台启动异常："+code;
+ }
+ void StartNative(){
+  if(!File.Exists(TunnelConfigPath()))throw new InvalidOperationException("请先配置隧道 ID 和连接凭据。");
+  if(HostAlive(HostSnapshot()))return;
+  if(SupervisorOccupied()||Ready(Health()))throw new InvalidOperationException("检测到旧版或其他隧道仍在运行。请先完成旧版迁移，避免重复启动。");
+  dynamic t=RegisteredTask();if(!(bool)t.Enabled)t.Enabled=true;
+  t.Run(null);
+  var deadline=DateTime.UtcNow.AddSeconds(12);
+  while(DateTime.UtcNow<deadline){var a=HostSnapshot();if(HostAlive(a)||((int)RegisteredTask().State)==4)return;System.Threading.Thread.Sleep(250);}
+  var last=HostSnapshot();throw new InvalidOperationException(last.Length==6?HostMessage(last[1]):"后台未启动，请检查计划任务注册及运行权限。");
+ }
+ void StopNative(){
+  var a=HostSnapshot();
+  if(!HostAlive(a)){
+   if(SupervisorOccupied()||Ready(Health()))throw new InvalidOperationException("旧版后台仍在运行，不能用新版停止事件控制。请执行旧版迁移。");
+   dynamic t=RegisteredTask();if((int)t.State==4)t.Stop(0);
+   return;
+  }
+  using(var signal=System.Threading.EventWaitHandle.OpenExisting(@"Local\NetConfiger-Desktop-MCP-Stop-v2"))signal.Set();
+  var end=DateTime.UtcNow.AddSeconds(20);
+  while(DateTime.UtcNow<end){if(!HostAlive(a)&&!SupervisorOccupied()&&!Ready(Health()))return;System.Threading.Thread.Sleep(250);}
+  throw new InvalidOperationException("后台停止尚未确认，未重复启动。请检查日志。");
+ }
  string Health(){try{var req=(HttpWebRequest)WebRequest.Create("http://127.0.0.1:18789/health");req.Proxy=null;req.Timeout=1800;req.ReadWriteTimeout=1800;using(var res=req.GetResponse())using(var r=new StreamReader(res.GetResponseStream()))return r.ReadToEnd();}catch{return "";}}
  bool Ready(string h){return Regex.IsMatch(h,"\"ready\"\\s*:\\s*true")&&Regex.IsMatch(h,"\"live\"\\s*:\\s*true");}
  string Tail(string file){try{using(var f=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){f.Seek(Math.Max(0,f.Length-10000),SeekOrigin.Begin);using(var r=new StreamReader(f))return r.ReadToEnd();}}catch{return "";}}
@@ -291,7 +343,7 @@ class DesktopMcpManager : Form {
  void EnableButtons(bool on){start.Enabled=stop.Enabled=restart.Enabled=auto.Enabled=refresh.Enabled=on;}
  async Task UpdateState(){if(busy)return;busy=true;try{
   string[] state=await Task.Run(()=>Query().Split('|'));string h=await Task.Run(()=>Health());
-  bool ready=Ready(h); autoEnabled=state.Length>2&&state[2]!="0"&&state[1]=="True";
+  var snapshot=HostSnapshot(); bool hostAlive=HostAlive(snapshot); bool occupied=SupervisorOccupied(); bool ready=Ready(h); autoEnabled=state.Length>2&&state[2]!="0"&&state[1]=="True";
    string remote=await Task.Run(()=>RemoteState(h));
    remoteStatus.Text="远程通信："+remote;
    try{
@@ -313,27 +365,24 @@ class DesktopMcpManager : Form {
   bool failed=remote.Contains("拒绝")||remote.Contains("异常");
   remoteStatus.ForeColor=failed?Color.DarkRed:Muted;
   status.Text=failed?"● 远程连接异常":ready?"● 本地服务就绪（远程另行核验）":state[0]=="Running"?"● 正在启动或连接异常":"● 服务未运行";
+  if(!hostAlive&&occupied)status.Text="● 旧版或其他后台仍在运行，需迁移"; else if(snapshot.Length==6&&(!ready||!hostAlive)&&snapshot[0]!="stopped")status.Text="● "+HostMessage(snapshot[1]);
   status.ForeColor=failed?Color.DarkRed:ready?Color.FromArgb(22,128,75):Color.FromArgb(180,100,20);
   detail.Text="隧道健康检查："+(ready?"通过":"未通过")+"   ·   本机端口：18789";
   schedule.Text="后台任务："+state[0]+"   ·   自动启动与守护："+(autoEnabled?"已启用":"已关闭");
   auto.Text=autoEnabled?"关闭自启动":"开启自启动";
   string v=await Task.Run(()=>Tail(Path.Combine(root,"managed-runtime","supervisor.log")));if(output.Text!=v){output.Text=v;output.SelectionStart=output.TextLength;output.ScrollToCaret();}
-  taskRunning=ready||state[0]=="Running";start.Enabled=!taskRunning;stop.Enabled=taskRunning;restart.Enabled=taskRunning;auto.Enabled=true;refresh.Enabled=true;
+  taskRunning=hostAlive||occupied||ready||state[0]=="Running";start.Enabled=!taskRunning;stop.Enabled=taskRunning;restart.Enabled=taskRunning;auto.Enabled=true;refresh.Enabled=true;
   trayStart.Enabled=start.Enabled;trayStop.Enabled=stop.Enabled;trayRestart.Enabled=restart.Enabled;
   // Keep the NetConfiger icon in all tray states; tooltip shows live status.
   tray.Text=failed?"NetConfiger Desktop MCP - 连接异常":ready?"NetConfiger Desktop MCP - 本地就绪":taskRunning?"NetConfiger Desktop MCP - 启动中":"NetConfiger Desktop MCP - 已停止";
  }catch(Exception ex){status.Text="● 无法读取后台状态";status.ForeColor=Color.DarkRed;detail.Text=ex.Message;EnableButtons(true);}finally{busy=false;}}
  async Task Act(string action){if(busy||(action=="start"&&taskRunning))return;busy=true;EnableButtons(false);status.Text="正在执行…";try{
   await Task.Run(()=>{
-   string prefix="$ErrorActionPreference='Stop'; $n='"+TaskName+"'; $t=Get-ScheduledTask -TaskName $n; ";
-   if(action=="disable-auto"){PS(prefix+"foreach($tr in $t.Triggers){$tr.Enabled=$false}; Set-ScheduledTask -InputObject $t|Out-Null");}
-   else if(action=="enable-auto"){PS(prefix+"foreach($tr in $t.Triggers){$tr.Enabled=$true}; Set-ScheduledTask -InputObject $t|Out-Null; Enable-ScheduledTask -TaskName $n|Out-Null");}
-   else if(action=="start"){if(!File.Exists(TunnelConfigPath()))throw new InvalidOperationException("请先在连接设置中填写 Tunnel ID 和连接凭据。");if(Ready(Health()))return;PS(prefix+"if($t.State -ne 'Running'){Enable-ScheduledTask -TaskName $n|Out-Null; Start-ScheduledTask -TaskName $n}");}
-   else if(action=="stop"||action=="restart"){
-    // Disable the watchdog before stopping, so an intentional stop is respected.
-    PS(prefix+"foreach($tr in $t.Triggers){$tr.Enabled=$false}; Set-ScheduledTask -InputObject $t|Out-Null; Stop-ScheduledTask -TaskName $n");
-    if(action=="restart"){System.Threading.Thread.Sleep(1500);PS(prefix+"foreach($tr in $t.Triggers){$tr.Enabled="+(autoEnabled?"$true":"$false")+"}; Set-ScheduledTask -InputObject $t|Out-Null; Start-ScheduledTask -TaskName $n");}
-   }
+   if(action=="disable-auto")SetAuto(false);
+   else if(action=="enable-auto")SetAuto(true);
+   else if(action=="start")StartNative();
+   else if(action=="stop"){SetAuto(false);StopNative();}
+   else if(action=="restart"){bool wasAuto=autoEnabled;SetAuto(false);StopNative();if(wasAuto)SetAuto(true);StartNative();}
   });
  }catch(Exception ex){MessageBox.Show(ex.Message,"操作失败",MessageBoxButtons.OK,MessageBoxIcon.Error);}finally{busy=false;EnableButtons(true);}await UpdateState();}
 }

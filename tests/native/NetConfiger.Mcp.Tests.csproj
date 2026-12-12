@@ -9,4 +9,5 @@
   <ItemGroup>
     <ProjectReference Include="../../src/NetConfiger.Mcp/NetConfiger.Mcp.csproj"/>
   </ItemGroup>
+  <ItemGroup><Compile Remove="MockTunnel.cs" /></ItemGroup>
 </Project>

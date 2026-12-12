@@ -19,12 +19,13 @@ function Compile([string]$name,[string]$src,[string[]]$refs){
  & $csc @args
  if($LASTEXITCODE -ne 0){throw ('Compilation failed: '+$name)}
 }
-Compile 'NetConfiger-Desktop-MCP.exe' 'DesktopMcpManager.cs' @('System.Windows.Forms.dll','System.Drawing.dll','System.Security.dll')
-Compile 'ApprovalPrompt.exe' 'ApprovalPrompt.cs' @('System.Windows.Forms.dll','System.Drawing.dll','System.Security.dll')
-Compile 'SupervisorHost.exe' 'SupervisorHost.cs' @()
+Compile 'NetConfiger-Desktop-MCP.exe' 'DesktopMcpManager.cs' @('System.Windows.Forms.dll','System.Drawing.dll','System.Security.dll','Microsoft.CSharp.dll')
+Compile 'ApprovalPrompt.exe' 'ApprovalPrompt.cs' @('System.Windows.Forms.dll','System.Drawing.dll','System.Security.dll','Microsoft.CSharp.dll')
+Compile 'SupervisorHost.exe' 'SupervisorHost.cs' @('System.Security.dll')
 Copy-Item -LiteralPath $TunnelRuntime -Destination (Join-Path $build 'tunnel-client-runtime.exe') -Force
 & dotnet run --project tests/native/NetConfiger.Mcp.Tests.csproj -c Release
 if($LASTEXITCODE -ne 0){throw 'Native engine tests failed'}
+& (Join-Path $root 'tests\native\supervisor-fixture.ps1')
 & dotnet publish src/NetConfiger.Mcp/NetConfiger.Mcp.csproj -c Release -r win-x64 --self-contained true -p:RuntimeFrameworkVersion=8.0.30 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -p:RestoreLockedMode=true "-p:NuGetLockFilePath=$root\src\NetConfiger.Mcp\packages.win-x64.lock.json" -o $engineDir --nologo
 if($LASTEXITCODE -ne 0){throw 'Native engine publish failed'}
 $python=(Get-Command python.exe -ErrorAction Stop).Source

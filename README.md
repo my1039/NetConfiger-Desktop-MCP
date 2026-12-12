@@ -10,7 +10,7 @@ This development branch introduces the independent NetConfiger C# MCP execution 
 
 ## Why use it?
 - Develop in ChatGPT Web while files, terminal commands, builds and tests execute on your own authorized Windows PC.
-- Native Windows connection manager, tray controls, background supervision and SOCKS5 proxy bridge.
+- Native Windows connection manager, tray controls, native C# background supervisor and SOCKS5 proxy bridge (Windows Job Object process-tree ownership).
 - Built-in MCP file and terminal tools with local approval and operation audit.
 - No separate Codex session is required; ChatGPT and MCP usage remain subject to the applicable plan, limits, permissions and billing.
 

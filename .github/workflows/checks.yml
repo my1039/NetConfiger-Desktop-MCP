@@ -15,6 +15,9 @@ jobs:
           python-version: '3.12'
       - run: dotnet run --project tests/native/NetConfiger.Mcp.Tests.csproj -c Release
       - run: python tests/native/protocol_and_proxy.py src/NetConfiger.Mcp/bin/Release/net8.0/NetConfiger.Mcp.dll
+      - name: Supervisor process lifecycle
+        shell: powershell
+        run: .\tests\native\supervisor-fixture.ps1
       - name: PowerShell syntax checks
         shell: powershell
         run: |

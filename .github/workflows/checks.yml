@@ -18,6 +18,9 @@ jobs:
       - name: Supervisor process lifecycle
         shell: powershell
         run: .\tests\native\supervisor-fixture.ps1
+      - name: GUI control and click regression
+        shell: powershell
+        run: .\tests\native\gui-control-fixture.ps1
       - name: PowerShell syntax checks
         shell: powershell
         run: |

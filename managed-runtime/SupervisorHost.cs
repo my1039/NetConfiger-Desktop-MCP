@@ -78,7 +78,7 @@ internal sealed class SupervisorHost
         var env=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         foreach(DictionaryEntry e in Environment.GetEnvironmentVariables())if(e.Key is string&&e.Value is string)env[(string)e.Key]=(string)e.Value;
         foreach(string k in new[]{"CONTROL_PLANE_API_KEY","CONTROL_PLANE_TUNNEL_ID","OPENAI_API_KEY","TUNNEL_CLIENT_HTTP_PROXY","CONTROL_PLANE_HTTP_PROXY","LOCAL_MCP_SOCKS_URL","LOCAL_MCP_BRIDGE_TOKEN"})env.Remove(k);
-        env["CONTROL_PLANE_API_KEY"]=key;env["CONTROL_PLANE_TUNNEL_ID"]=id;env["MCP_COMMAND"]="\""+engine+"\"";
+        env["CONTROL_PLANE_API_KEY"]=key;env["CONTROL_PLANE_TUNNEL_ID"]=id;env["MCP_COMMAND"]="\""+engine.Replace('\\','/')+"\""; // Upstream command parser treats backslashes as escapes.
         env["HEALTH_LISTEN_ADDR"]="127.0.0.1:"+Port;env["MCP_STDIO_FAILURE_POLICY"]="restart";
         env["LOG_LEVEL"]="info";env["LOG_FILE"]=Path.Combine(Dir,"tunnel.log");
         return env;
@@ -142,7 +142,7 @@ internal sealed class SupervisorHost
     {
         string runtime=Path.Combine(Root,"tunnel-client-runtime.exe"),engine=Path.Combine(Dir,"NetConfiger.Mcp.exe");
         if(!File.Exists(runtime)||!File.Exists(engine)){Report("failed","COMPONENT_MISSING",0);return 0;}
-        int delay=5;
+        int delay=5, consecutiveStartupFailures=0;
         while(!stop.WaitOne(0)){
             IntPtr job=IntPtr.Zero;Process tunnel=null,bridge=null;string reason="RUNTIME_EXITED";bool ready=false;int failures=0;var elapsed=Stopwatch.StartNew();
             try{
@@ -174,13 +174,14 @@ internal sealed class SupervisorHost
                 if(reason=="PORT_OCCUPIED"||reason=="CREDENTIAL_MISSING"||reason=="CREDENTIAL_INVALID"||reason=="CREDENTIAL_DECRYPT_FAILED"||reason=="TUNNEL_ID_INVALID"||reason=="PROXY_INVALID"||reason=="JOB_ASSIGN_FAILED"){
                     Report("failed",reason,0);return 0;
                 }
-            }catch(Exception e){reason="START_ERROR_"+e.GetType().Name; }
+            }catch(Exception e){reason="START_ERROR_"+e.GetType().Name+"_0x"+e.HResult.ToString("X8");Note("SUPERVISOR_EXCEPTION "+e.GetType().Name+" hresult=0x"+e.HResult.ToString("X8")+" stack="+(e.StackTrace??"").Replace("\r"," ").Replace("\n"," ")); }
             finally{
                 if(job!=IntPtr.Zero){TerminateJobObject(job,1);CloseHandle(job);}
                 if(tunnel!=null){try{tunnel.WaitForExit(3000);}catch{}tunnel.Dispose();}
                 if(bridge!=null){try{bridge.WaitForExit(3000);}catch{}bridge.Dispose();}
             }
             if(stop.WaitOne(0))break;
+            if(ready)consecutiveStartupFailures=0;else if(++consecutiveStartupFailures>=3){Report("failed",reason+"_STARTUP_RETRY_LIMIT",0);return 0;}
             Report("retrying",reason+"_RETRY_"+delay+"s",0);
             if(stop.WaitOne(delay*1000))break;
             delay=Math.Min(60,delay*2);
@@ -228,8 +229,13 @@ internal sealed class SupervisorHost
             try{
                 if(!AssignProcessToJobObject(job,pi.hProcess))throw new StartupFailure("JOB_ASSIGN_FAILED");
                 var p=Process.GetProcessById((int)pi.dwProcessId);
-                if(ResumeThread(pi.hThread)==UInt32.MaxValue){p.Dispose();throw new StartupFailure("RUNTIME_RESUME_FAILED");}
-                return p;
+                try {
+                    // Cache a process handle while suspended; a fast-exiting process must retain its exit code.
+                    var retainedHandle=p.Handle;
+                    if(retainedHandle==IntPtr.Zero)throw new StartupFailure("RUNTIME_HANDLE_FAILED");
+                    if(ResumeThread(pi.hThread)==UInt32.MaxValue)throw new StartupFailure("RUNTIME_RESUME_FAILED");
+                    return p;
+                }catch{p.Dispose();throw;}
             }catch{TerminateProcess(pi.hProcess,1);throw;}
             finally{CloseHandle(pi.hThread);CloseHandle(pi.hProcess);}
         }finally{for(int i=0;i<block.Length*2;i++)Marshal.WriteByte(e,i,0);Marshal.FreeHGlobal(e);}
